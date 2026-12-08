@@ -13,6 +13,7 @@ use OpenRouter\Resources\EndpointsResource;
 use OpenRouter\Resources\GenerationsResource;
 use OpenRouter\Resources\ImagesResource;
 use OpenRouter\Resources\SpeechResource;
+use OpenRouter\Resources\SttResource;
 use OpenRouter\Resources\ModelsResource;
 
 /**
@@ -38,6 +39,7 @@ final class Client
     public readonly EmbeddingsResource $embeddings;
     public readonly ImagesResource $images;
     public readonly SpeechResource $speech;
+    public readonly SttResource $stt;
 
     /**
      * @param string $apiKey Your OpenRouter API key. Falls back to the
@@ -84,5 +86,6 @@ final class Client
         $this->embeddings  = new EmbeddingsResource($transport);
         $this->images      = new ImagesResource($transport);
         $this->speech      = new SpeechResource($transport);
+        $this->stt         = new SttResource($transport);
     }
 }

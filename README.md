@@ -12,9 +12,10 @@ idiomatic PHP client, not a generated 1:1 port — covering the core of the Open
 - **API Keys** — full CRUD (management key required)
 - **Embeddings**
 - **Images** (`/images`) and **Speech / TTS with voice cloning** (`/audio/speech`), each with model-fallback helpers
+- **Speech-to-text / transcription** (`/audio/transcriptions`), with a model-fallback helper
 
 The Python SDK is auto-generated from OpenRouter's OpenAPI spec and covers ~90 endpoint groups
-(TTS/STT, video generation, OAuth, workspaces, BYOK, datasets, guardrails, analytics, and more).
+(video generation, OAuth, workspaces, BYOK, datasets, guardrails, analytics, and more).
 This simplified PHP SDK, by design, covers only the subset most developers need. The architecture 
 (a `Transport`class plus one resource class per endpoint group) makes it straightforward to add 
 more resources later if you need them. Contributions welcome!
@@ -140,6 +141,32 @@ $speech->save('hello.mp3');
 ```
 
 `images->generate()` and `speech->create()` make a single call with the model you pass. `speech->createWithFallback()` retries 408/429/5xx and bad payloads per model before moving to the next. Set a generous `timeoutSeconds` on the `Client` (e.g. 300) for image and TTS calls.
+
+### Speech-to-text (transcription)
+
+```php
+use OpenRouter\Resources\SttResource;
+
+// From a file; the audio format (wav, mp3, flac, m4a, ogg, webm, aac) comes from the extension.
+$t = $client->stt->createFromFile('clip.wav', ['model' => 'openai/whisper-1', 'language' => 'en']);
+echo $t->text;
+
+// From raw bytes (e.g. an upload), trying each model in order.
+$t = $client->stt->createWithFallback(
+    ['openai/gpt-4o-transcribe', 'openai/whisper-1'],
+    ['input_audio' => SttResource::audioFromBytes($bytes, 'wav'), 'language' => 'km'],
+);
+echo $t->model;      // the model that actually answered
+echo $t->cost();     // USD, from usage.cost
+echo $t->seconds();  // billed audio seconds
+
+// response_format "verbose_json" also fills $t->language, $t->duration, $t->segments, $t->words.
+$models = $client->stt->models();   // GET /audio/transcriptions/models (raw array)
+```
+
+The request is sent as JSON with base64 `input_audio` (`language` is an ISO-639-1 code and is
+auto-detected when omitted). `stt->createWithFallback()` retries the same way as
+`speech->createWithFallback()`.
 
 See `examples/` for complete runnable scripts.
 
